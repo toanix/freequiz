@@ -1,0 +1,21 @@
+{
+  "name": "freequiz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FreeQuiz - app tạo và làm quiz (Electron + Cloudflare Workers)",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "electron": "electron .",
+    "web": "node scripts/dev-server.mjs",
+    "dev": "node scripts/dev-server.mjs",
+    "dev:worker": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:preview": "wrangler versions upload"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "wrangler": "^4.0.0"
+  }
+}
