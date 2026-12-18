@@ -2700,11 +2700,11 @@ function switchAuthTab(mode) {
   document.getElementById('authEmail').required = isRegister;
   document.getElementById('authFormArea').style.display = '';
   document.getElementById('authVerifyBox').style.display = 'none';
-  document.getElementById('authModalTitle').textContent = isRegister ? 'Tạo tài khoản' : 'Chào mừng trở lại';
+  document.getElementById('authModalTitle').textContent = isRegister ? 'T?o t?i kho?n' : 'Ch?o m?ng tr? l?i';
   document.getElementById('authModalSub').textContent = isRegister
-    ? 'Đăng ký để lưu quiz yêu thích và quản lý bộ sưu tập của bạn.'
-    : 'Đăng nhập để lưu quiz yêu thích và tiếp tục học tập.';
-  document.getElementById('authSubmitBtn').textContent = isRegister ? 'Đăng ký' : 'Đăng nhập';
+    ? '??ng k? ?? l?u quiz y?u th?ch v? qu?n l? b? s?u t?p c?a b?n.'
+    : '??ng nh?p ?? l?u quiz y?u th?ch v? ti?p t?c h?c t?p.';
+  document.getElementById('authSubmitBtn').textContent = isRegister ? '??ng k?' : '??ng nh?p';
   document.getElementById('authPassword').autocomplete = isRegister ? 'new-password' : 'current-password';
   document.getElementById('authError').style.display = 'none';
 }
@@ -2719,7 +2719,7 @@ async function finishLogin() {
   closeAuthModal();
   await reloadBootstrap();
   updateAuthUI();
-  toast(`Xin chào, ${currentUser.displayName || currentUser.username}!`, 'success');
+  toast(`Xin ch?o, ${currentUser.displayName || currentUser.username}!`, 'success');
 }
 
 async function submitAuth(event) {
@@ -2815,9 +2815,9 @@ async function verifyRegistration() {
     saveSession(data.user, data.token);
     pendingVerification = null;
     await finishLogin();
-    toast('Email đã được xác thực. Chào mừng bạn!', 'success');
+    toast('Email ?? ???c x?c th?c. Ch?o m?ng b?n!', 'success');
   } catch (e) {
-    errorEl.textContent = e.message || 'Mã xác thực không đúng.';
+    errorEl.textContent = e.message || 'M? x?c th?c kh?ng ??ng.';
     errorEl.style.display = 'block';
   }
 }
@@ -2861,12 +2861,12 @@ async function logout() {
   favorites = [];
   await reloadBootstrap();
   updateAuthUI();
-  toast('Đã đăng xuất.', 'info');
+  toast('?? ??ng xu?t.', 'info');
   if (currentPage === 'favorites' || currentPage === 'myquizzes' || currentPage === 'admin') navigate('home');
 }
 
 async function continueAsGuest() {
   await logout();
   closeAuthModal();
-  toast('Bạn đang dùng chế độ khách: khám phá và tạo quiz đóng góp.', 'info');
+  toast('B?n ?ang d?ng ch? ?? kh?ch: kh?m ph? v? t?o quiz d? d?ng.', 'info');
 }
