@@ -2589,7 +2589,7 @@ function formatOtpExpiry(minutes = OTP_TTL_MINUTES) {
 async function sendOtpEmail({ toEmail, toName, passcode }) {
   const emailjs = window.emailjs;
   if (!emailjs || typeof emailjs.send !== 'function') {
-    throw new Error('D?ch v? g?i email ch?a s?n s?ng. Vui l?ng t?i l?i trang v? th? l?i.');
+    throw new Error('Dịch vụ gửi email chưa sẵn sàng. Vui lòng tải lại trang và thử lại.');
   }
   if (!emailjs.__fq_inited) {
     emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
@@ -2700,11 +2700,11 @@ function switchAuthTab(mode) {
   document.getElementById('authEmail').required = isRegister;
   document.getElementById('authFormArea').style.display = '';
   document.getElementById('authVerifyBox').style.display = 'none';
-  document.getElementById('authModalTitle').textContent = isRegister ? 'T?o t?i kho?n' : 'Ch?o m?ng tr? l?i';
+  document.getElementById('authModalTitle').textContent = isRegister ? 'Tạo tài khoản' : 'Chào mừng trở lại';
   document.getElementById('authModalSub').textContent = isRegister
-    ? '??ng k? ?? l?u quiz y?u th?ch v? qu?n l? b? s?u t?p c?a b?n.'
-    : '??ng nh?p ?? l?u quiz y?u th?ch v? ti?p t?c h?c t?p.';
-  document.getElementById('authSubmitBtn').textContent = isRegister ? '??ng k?' : '??ng nh?p';
+    ? 'Đăng ký để lưu quiz yêu thích và quản lý bộ sưu tập của bạn.'
+    : 'Đăng nhập để lưu quiz yêu thích và tiếp tục học tập.';
+  document.getElementById('authSubmitBtn').textContent = isRegister ? 'Đăng ký' : 'Đăng nhập';
   document.getElementById('authPassword').autocomplete = isRegister ? 'new-password' : 'current-password';
   document.getElementById('authError').style.display = 'none';
 }
@@ -2719,7 +2719,7 @@ async function finishLogin() {
   closeAuthModal();
   await reloadBootstrap();
   updateAuthUI();
-  toast(`Xin ch?o, ${currentUser.displayName || currentUser.username}!`, 'success');
+  toast(`Xin chào, ${currentUser.displayName || currentUser.username}!`, 'success');
 }
 
 async function submitAuth(event) {
@@ -2729,7 +2729,7 @@ async function submitAuth(event) {
   document.getElementById('authError').style.display = 'none';
 
   if (!username || !password) {
-    showAuthError('Vui l?ng nh?p t?n ??ng nh?p v? m?t kh?u.');
+    showAuthError('Vui lòng nhập tên đăng nhập và mật khẩu.');
     return;
   }
 
@@ -2737,7 +2737,7 @@ async function submitAuth(event) {
   const oldBtnText = submitBtn ? submitBtn.textContent : '';
 
   try {
-    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = authMode === 'login' ? '?ang ??ng nh?p...' : '?ang t?o t?i kho?n...'; }
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = authMode === 'login' ? 'Đang đăng nhập...' : 'Đang tạo tài khoản...'; }
 
     if (authMode === 'login') {
       const data = await api('/auth/login', {
@@ -2751,7 +2751,7 @@ async function submitAuth(event) {
     } else {
       const email = document.getElementById('authEmail').value.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showAuthError('Vui l?ng nh?p email h?p l? ?? x?c th?c.');
+        showAuthError('Vui lòng nhập email hợp lệ để xác thực.');
         return;
       }
       const displayName = document.getElementById('authDisplayName').value.trim() || username;
@@ -2781,7 +2781,7 @@ async function submitAuth(event) {
       document.getElementById('authFormArea').style.display = 'none';
       document.getElementById('authVerifyBox').style.display = 'block';
       setTimeout(() => document.getElementById('authVerifyInput')?.focus(), 50);
-      toast('?? g?i m? OTP t?i email c?a b?n.', 'success');
+      toast('Đã gửi mã OTP tới email của bạn.', 'success');
     }
   } catch (e) {
     // If account was created but email sending failed, keep the session token so user can resend.
@@ -2790,13 +2790,13 @@ async function submitAuth(event) {
       document.getElementById('authFormArea').style.display = 'none';
       document.getElementById('authVerifyBox').style.display = 'block';
       const errEl = document.getElementById('authVerifyError');
-      errEl.textContent = 'T?i kho?n ?? t?o nh?ng g?i email OTP th?t b?i. H?y b?m "G?i l?i m?".';
+      errEl.textContent = 'Tài khoản đã tạo nhưng gửi email OTP thất bại. Hãy bấm "Gửi lại mã".';
       errEl.style.display = 'block';
       return;
     }
-    showAuthError(e?.message || 'Kh?ng th? x? l? y?u c?u.');
+    showAuthError(e?.message || 'Không thể xử lý yêu cầu.');
   } finally {
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = oldBtnText || (authMode === 'login' ? '??ng nh?p' : '??ng k?'); }
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = oldBtnText || (authMode === 'login' ? 'Đăng nhập' : 'Đăng ký'); }
   }
 }
 
@@ -2815,9 +2815,9 @@ async function verifyRegistration() {
     saveSession(data.user, data.token);
     pendingVerification = null;
     await finishLogin();
-    toast('Email ?? ???c x?c th?c. Ch?o m?ng b?n!', 'success');
+    toast('Email đã được xác thực. Chào mừng bạn!', 'success');
   } catch (e) {
-    errorEl.textContent = e.message || 'M? x?c th?c kh?ng ??ng.';
+    errorEl.textContent = e.message || 'Mã xác thực không đúng.';
     errorEl.style.display = 'block';
   }
 }
@@ -2838,9 +2838,9 @@ async function resendVerification() {
       passcode: pendingVerification.code
     });
     document.getElementById('authVerifyInput').value = '';
-    toast('?? g?i l?i m? OTP. Vui l?ng ki?m tra email.', 'success');
+    toast('Đã gửi lại mã OTP. Vui lòng kiểm tra email.', 'success');
   } catch (e) {
-    errEl.textContent = e?.message || 'Kh?ng th? g?i l?i m? OTP. Vui l?ng th? l?i.';
+    errEl.textContent = e?.message || 'Không thể gửi lại mã OTP. Vui lòng thử lại.';
     errEl.style.display = 'block';
   }
 }
@@ -2868,5 +2868,5 @@ async function logout() {
 async function continueAsGuest() {
   await logout();
   closeAuthModal();
-  toast('B?n ?ang d?ng ch? ?? kh?ch: kh?m ph? v? t?o quiz d? d?ng.', 'info');
+  toast('Bạn đang dùng chế độ khách: khám phá và tạo quiz dễ dàng.', 'info');
 }
