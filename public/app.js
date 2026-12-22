@@ -459,6 +459,7 @@ function bindGlobalEvents() {
       if (themeModal?.classList.contains('is-open')) closeThemeModal();
       const authModal = document.getElementById('authModal');
       if (authModal?.classList.contains('is-open')) closeAuthModal();
+      closePlayMap();
       toggleSidebar(false);
     }
   });
@@ -1996,7 +1997,9 @@ function startPlay(id, options = {}) {
     index: 0,
     answers: quiz.questions.map(() => ({ checked: false, correct: false, value: null })),
     finished: false,
-    mode: 'play'
+    mode: 'play',
+    mapFilter: 'all',
+    mapType: 'all'
   };
   if (!options.silent) {
     history.replaceState(null, '', '#play:' + id);
@@ -2006,6 +2009,7 @@ function startPlay(id, options = {}) {
 }
 
 function exitPlay() {
+  closePlayMap();
   playState = null;
   navigate('explore');
 }
@@ -2040,7 +2044,7 @@ function renderPlay() {
   if (eyebrowEl) eyebrowEl.style.display = 'none';
   if (metaEl) {
     // Category is already shown in the top bar; keep this area minimal.
-    metaEl.innerHTML = `<span class="play-meta-chip play-meta-chip--muted">${total} c\u00e2u h\u1ecfi</span>`;
+    metaEl.innerHTML = `<span class="play-meta-chip play-meta-chip--muted">${total} câu hỏi</span>`;
     metaEl.style.display = '';
   }
   if (headerEl) headerEl.classList.add('play-header--compact');
@@ -2060,7 +2064,7 @@ function renderPlay() {
 
   const categoryEl = document.getElementById('playCategory');
   if (categoryEl) categoryEl.textContent = quiz.category || 'Chung';
-  document.getElementById('playCounter').textContent = `C\u00e2u ${idx + 1}/${total}`;
+  document.getElementById('playCounter').textContent = `Câu ${idx + 1}/${total}`;
 
   const answeredCount = playState.answers.filter(a => a.checked).length;
   const pct = Math.round((answeredCount / total) * 100);
@@ -2072,16 +2076,30 @@ function renderPlay() {
   renderMathInElementSafe(body);
 
   // nav buttons
-  document.getElementById('playPrevBtn').disabled = idx === 0;
-  document.getElementById('playPrevBtn').style.opacity = idx === 0 ? '0.5' : '1';
+  const prevBtn = document.getElementById('playPrevBtn');
+  prevBtn.disabled = idx === 0;
+  prevBtn.style.opacity = idx === 0 ? '0.5' : '1';
 
   const ans = playState.answers[idx];
   const isLast = idx === total - 1;
   const checked = ans.checked;
+  const allChecked = playState.answers.every(a => a && a.checked);
 
   document.getElementById('playCheckBtn').style.display = checked ? 'none' : 'inline-flex';
-  document.getElementById('playNextBtn').style.display = (checked && !isLast) ? 'inline-flex' : 'none';
-  document.getElementById('playFinishBtn').style.display = (checked && isLast) ? 'inline-flex' : 'none';
+  // Allow free navigation (question map/jump). Keep Next visible when not last.
+  const nextBtn = document.getElementById('playNextBtn');
+  nextBtn.style.display = !isLast ? 'inline-flex' : 'none';
+  nextBtn.disabled = isLast;
+  // Show finish when everything is checked, or when at last question.
+  const showFinish = allChecked || isLast;
+  const finishBtn = document.getElementById('playFinishBtn');
+  finishBtn.style.display = showFinish ? 'inline-flex' : 'none';
+  finishBtn.textContent = '';
+  finishBtn.innerHTML = allChecked
+    ? 'Xem kết quả <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn__icon"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+    : 'Nộp bài <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn__icon"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+  renderPlayMap();
 }
 
 function renderPlayQuestion(q, index) {
@@ -2300,6 +2318,17 @@ function checkCurrentAnswer() {
   renderPlay();
 }
 
+function jumpToQuestion(index) {
+  if (!playState) return;
+  const total = playState.quiz.questions.length;
+  const next = Math.max(0, Math.min(total - 1, Number(index) || 0));
+  closePlayMap();
+  if (next === playState.index) return;
+  playState.index = next;
+  renderPlay();
+  scrollToTop();
+}
+
 function playNext() {
   if (!playState) return;
   const total = playState.quiz.questions.length;
@@ -2319,14 +2348,135 @@ function playPrev() {
   }
 }
 
-function finishPlay() {
+function openPlayMap() {
   if (!playState) return;
-  // If current not checked, try to check it
+  renderPlayMap();
+  const modal = document.getElementById('playMapModal');
+  if (modal) {
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+}
+
+function closePlayMap() {
+  const modal = document.getElementById('playMapModal');
+  if (modal) {
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+}
+
+function setPlayMapFilter(filter) {
+  if (!playState) return;
+  playState.mapFilter = filter || 'all';
+  renderPlayMap();
+}
+
+function setPlayMapTypeFilter(type) {
+  if (!playState) return;
+  playState.mapType = type || 'all';
+  renderPlayMap();
+}
+
+function renderPlayMap() {
+  if (!playState) return;
+  const grid = document.getElementById('playMapGrid');
+  const statusFilters = document.getElementById('playMapStatusFilters');
+  const typeFilters = document.getElementById('playMapTypeFilters');
+  const countEl = document.getElementById('playMapOpenCount');
+  if (!grid || !statusFilters || !typeFilters) return;
+
+  const filter = playState.mapFilter || 'all';
+  const typeFilter = playState.mapType || 'all';
+  const total = playState.quiz.questions.length;
+  const counts = {
+    all: total, unanswered: 0, answered: 0, correct: 0, wrong: 0,
+    'multiple-choice': 0, 'true-false': 0, 'short-answer': 0
+  };
+
+  const items = playState.quiz.questions.map((q, i) => {
+    const ans = playState.answers[i] || { checked: false, correct: false };
+    const checked = !!ans.checked;
+    const correct = checked && !!ans.correct;
+    const wrong = checked && !ans.correct;
+    if (checked) counts.answered++; else counts.unanswered++;
+    if (correct) counts.correct++;
+    if (wrong) counts.wrong++;
+    if (counts[q.type] !== undefined) counts[q.type]++;
+    return { q, i, checked, correct, wrong, current: i === playState.index };
+  });
+
+  if (countEl) countEl.textContent = `${counts.answered}/${total}`;
+
+  statusFilters.querySelectorAll('[data-filter]').forEach(btn => {
+    const key = btn.dataset.filter;
+    const labelBase = btn.dataset.label || btn.textContent.replace(/\s*\(\d+\)\s*$/, '').trim();
+    btn.dataset.label = labelBase;
+    btn.textContent = `${labelBase} (${counts[key] ?? 0})`;
+    btn.classList.toggle('is-active', key === filter);
+  });
+  typeFilters.querySelectorAll('[data-type]').forEach(btn => {
+    const key = btn.dataset.type;
+    const labelBase = btn.dataset.label || btn.textContent.replace(/\s*\(\d+\)\s*$/, '').trim();
+    btn.dataset.label = labelBase;
+    btn.textContent = `${labelBase} (${counts[key] ?? 0})`;
+    btn.classList.toggle('is-active', key === typeFilter);
+  });
+
+  const filtered = items.filter(item => {
+    if (typeFilter !== 'all' && item.q.type !== typeFilter) return false;
+    switch (filter) {
+      case 'unanswered': return !item.checked;
+      case 'answered': return item.checked;
+      case 'correct': return item.correct;
+      case 'wrong': return item.wrong;
+      default: return true;
+    }
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="play-map__empty">Không có câu nào phù hợp với bộ lọc này.</div>`;
+    return;
+  }
+
+  const typeShort = { 'multiple-choice': 'TN', 'true-false': 'Đ/S', 'short-answer': 'TLN' };
+  grid.innerHTML = filtered.map(item => {
+    const n = item.i + 1;
+    const status = item.current ? 'current' : item.correct ? 'correct' : item.wrong ? 'wrong' : item.checked ? 'answered' : 'todo';
+    const kind = item.q.type || 'multiple-choice';
+    const typeLabel = typeShort[kind] || 'Câu';
+    const statusLabel = item.current ? 'Đang xem' : item.correct ? 'Đúng' : item.wrong ? 'Sai' : item.checked ? 'Đã làm' : 'Chưa làm';
+    return `
+      <button type="button" class="play-map-item is-${status} kind-${kind}" onclick="jumpToQuestion(${item.i})" aria-label="Câu ${n}, ${statusLabel}" title="Câu ${n} • ${statusLabel} • ${TYPE_LABELS[kind] || ''}">
+        <span class="play-map-item__num">${n}</span>
+        <span class="play-map-item__type">${typeLabel}</span>
+      </button>`;
+  }).join('');
+}
+
+async function finishPlay() {
+  if (!playState) return;
   const idx = playState.index;
+  // If current is not checked, try to check it first (helps normal flow).
   if (!playState.answers[idx].checked) {
     checkCurrentAnswer();
-    if (!playState.answers[idx].checked) return; // validation failed
   }
+
+  const total = playState.quiz.questions.length;
+  const checkedCount = playState.answers.filter(a => a && a.checked).length;
+  const unanswered = total - checkedCount;
+  if (unanswered > 0) {
+    const ok = await showConfirm({
+      title: 'Nộp bài?',
+      message: `Bạn còn ${unanswered} câu chưa kiểm tra. Nếu nộp bây giờ, các câu chưa kiểm tra sẽ tính là chưa đúng.`,
+      okText: 'Nộp bài',
+      cancelText: 'Làm tiếp',
+      icon: 'info',
+      danger: false
+    });
+    if (!ok) return;
+  }
+
   playState.finished = true;
   renderResult();
   showPage('result', { updateHash: true });
@@ -2498,6 +2648,11 @@ window.playNext = playNext;
 window.playPrev = playPrev;
 window.finishPlay = finishPlay;
 window.exitPlay = exitPlay;
+window.jumpToQuestion = jumpToQuestion;
+window.openPlayMap = openPlayMap;
+window.closePlayMap = closePlayMap;
+window.setPlayMapFilter = setPlayMapFilter;
+window.setPlayMapTypeFilter = setPlayMapTypeFilter;
 window.retryQuiz = retryQuiz;
 window.reviewAnswers = reviewAnswers;
 window.selectMCOption = selectMCOption;
@@ -2861,7 +3016,7 @@ async function logout() {
   favorites = [];
   await reloadBootstrap();
   updateAuthUI();
-  toast('?? ??ng xu?t.', 'info');
+  toast('Đã đăng xuất.', 'info');
   if (currentPage === 'favorites' || currentPage === 'myquizzes' || currentPage === 'admin') navigate('home');
 }
 

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=17">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
   <script>
@@ -84,17 +84,17 @@
     </nav>
 
     <div class="sidebar__foot">
-      <div class="theme-bar" aria-label="T?y ch?nh giao di?n">
-        <button type="button" class="theme-bar__btn" id="themeModeBtn" onclick="toggleDarkMode()" title="Chuy?n ch? ?? s?ng/t?i">
+      <div class="theme-bar" aria-label="Tùy chỉnh giao diện">
+        <button type="button" class="theme-bar__btn" id="themeModeBtn" onclick="toggleDarkMode()" title="Chuyển chế độ sáng/tối">
           <span class="theme-bar__icon" id="themeModeIcon"></span>
-          <span id="themeModeLabel">Ch? ?? t?i</span>
+          <span id="themeModeLabel">Chế độ tối</span>
         </button>
-        <button type="button" class="theme-bar__color" id="openThemeModalBtn" onclick="openThemeModal()" title="Ch?nh m?u ch? ??" aria-label="Ch?nh m?u ch? ??">
+        <button type="button" class="theme-bar__color" id="openThemeModalBtn" onclick="openThemeModal()" title="Chỉnh màu chủ đề" aria-label="Chỉnh màu chủ đề">
           <span class="theme-bar__swatch" id="themeSwatchDot"></span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
         </button>
       </div>
-      <div class="account-card"      <div class="account-card" id="authCard">
+      <div class="account-card" id="authCard">
         <span class="account-card__blob" aria-hidden="true"></span>
         <div class="account-card__head">
           <div class="account-card__avatar" id="authAvatar">
@@ -603,6 +603,11 @@
           <div class="play-top__meta">
             <span class="pill pill--soft" id="playCategory">Danh mục</span>
             <span class="play-top__count" id="playCounter">Câu 1/1</span>
+            <button type="button" class="play-map-open" id="playMapOpenBtn" onclick="openPlayMap()" aria-label="Mở bản đồ câu hỏi">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>Bản đồ</span>
+              <strong id="playMapOpenCount">0/0</strong>
+            </button>
           </div>
         </div>
 
@@ -738,7 +743,7 @@
               <span class="field__label">Mật khẩu</span>
               <span class="auth-input-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-                <input type="password" class="input" id="authPassword" placeholder="????????" autocomplete="current-password" required>
+                <input type="password" class="input" id="authPassword" placeholder="••••••••" autocomplete="current-password" required>
               </span>
             </label>
             <p class="auth-error" id="authError" style="display:none;"></p>
@@ -830,8 +835,59 @@
     </div>
   </div>
 
+  <!-- Play Question Map Modal -->
+  <div class="modal play-map-modal-wrap" id="playMapModal" aria-hidden="true">
+    <div class="modal__backdrop" onclick="closePlayMap()"></div>
+    <div class="modal__panel play-map-modal" role="dialog" aria-modal="true" aria-labelledby="playMapModalTitle">
+      <div class="play-map-modal__head">
+        <div>
+          <h3 class="modal__title" id="playMapModalTitle">Bản đồ câu hỏi</h3>
+          <p class="play-map-modal__sub">Chọn câu để chuyển tới, hoặc lọc theo trạng thái / loại câu.</p>
+        </div>
+        <button class="modal__close" onclick="closePlayMap()" aria-label="Đóng">×</button>
+      </div>
+
+      <div class="play-map-modal__filters" id="playMapFilters">
+        <div class="play-map-filter-group">
+          <span class="play-map-filter-group__label">Trạng thái</span>
+          <div class="play-map-filter-row" id="playMapStatusFilters">
+            <button type="button" class="play-map-filter is-active" data-filter="all" onclick="setPlayMapFilter('all')">Tất cả</button>
+            <button type="button" class="play-map-filter" data-filter="unanswered" onclick="setPlayMapFilter('unanswered')">Chưa làm</button>
+            <button type="button" class="play-map-filter" data-filter="answered" onclick="setPlayMapFilter('answered')">Đã làm</button>
+            <button type="button" class="play-map-filter" data-filter="correct" onclick="setPlayMapFilter('correct')">Đúng</button>
+            <button type="button" class="play-map-filter" data-filter="wrong" onclick="setPlayMapFilter('wrong')">Sai</button>
+          </div>
+        </div>
+        <div class="play-map-filter-group">
+          <span class="play-map-filter-group__label">Loại câu</span>
+          <div class="play-map-filter-row" id="playMapTypeFilters">
+            <button type="button" class="play-map-filter is-active" data-type="all" onclick="setPlayMapTypeFilter('all')">Tất cả</button>
+            <button type="button" class="play-map-filter" data-type="multiple-choice" onclick="setPlayMapTypeFilter('multiple-choice')">Trắc nghiệm</button>
+            <button type="button" class="play-map-filter" data-type="true-false" onclick="setPlayMapTypeFilter('true-false')">Đúng/Sai</button>
+            <button type="button" class="play-map-filter" data-type="short-answer" onclick="setPlayMapTypeFilter('short-answer')">Trả lời ngắn</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="play-map-modal__body">
+        <div class="play-map__grid" id="playMapGrid"></div>
+      </div>
+
+      <div class="play-map-modal__foot">
+        <p class="play-map__legend">
+          <span><i class="play-map-dot play-map-dot--current"></i>Đang xem</span>
+          <span><i class="play-map-dot play-map-dot--correct"></i>Đúng</span>
+          <span><i class="play-map-dot play-map-dot--wrong"></i>Sai</span>
+          <span><i class="play-map-dot play-map-dot--answered"></i>Đã làm</span>
+          <span><i class="play-map-dot"></i>Chưa làm</span>
+        </p>
+        <button type="button" class="btn btn--ghost btn--sm" onclick="closePlayMap()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <script defer src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" crossorigin="anonymous"></script>
-  <script defer src="app.js?v=15"></script>
+  <script defer src="app.js?v=17" charset="UTF-8"></script>
 </body>
 </html>
 
